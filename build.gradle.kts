@@ -1,29 +1,7 @@
-val ktorVersion = "3.6.0"
-
-val postgresVersion = "42.7.13"
-val exposedVersion = "1.6.0"
-val hikariVersion = "7.1.0"
-val flywayVersion = "13.7.0"
-
-val flexmarkVersion = "0.64.8"
-val bcryptVersion = "0.10.2"
-val totpVersion = "2.4.1"
-val nimbusOidcVersion = "11.38.2"
-val logbackVersion = "1.6.3"
-val konfVersion = "0.0.8"
-
-val testcontainersVersion = "1.21.4"
-val kotlinxCoroutinesTestVersion = "1.11.0"
-val restAssuredVersion = "6.0.1"
-val junitVersion = "6.1.3"
-val assertjVersion = "3.27.7"
-val mockkVersion = "1.14.11"
-val wiremockVersion = "3.13.2"
-
 plugins {
     application
-    kotlin("jvm") version "2.4.20"
-    id("com.gradleup.shadow") version "9.3.1"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.shadow)
 }
 
 version = "2.2.1"
@@ -98,49 +76,49 @@ kotlin {
 }
 
 dependencies {
-    implementation("io.ktor:ktor-server-core:$ktorVersion")
-    implementation("io.ktor:ktor-server-netty:$ktorVersion")
-    implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
-    implementation("io.ktor:ktor-server-default-headers:$ktorVersion")
-    implementation("io.ktor:ktor-server-forwarded-header:$ktorVersion")
-    implementation("io.ktor:ktor-server-partial-content:$ktorVersion")
-    implementation("io.ktor:ktor-server-call-logging:$ktorVersion")
-    implementation("io.ktor:ktor-server-call-id:$ktorVersion")
-    implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
-    implementation("io.ktor:ktor-server-auth:$ktorVersion")
-    implementation("io.ktor:ktor-serialization-jackson:$ktorVersion")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.default.headers)
+    implementation(libs.ktor.server.forwarded.header)
+    implementation(libs.ktor.server.partial.content)
+    implementation(libs.ktor.server.call.logging)
+    implementation(libs.ktor.server.call.id)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.server.auth)
+    implementation(libs.ktor.serialization.jackson)
+    implementation(libs.jackson.datatype.jsr310)
 
-    implementation("org.postgresql:postgresql:$postgresVersion")
-    implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")
-    implementation("org.jetbrains.exposed:exposed-jdbc:$exposedVersion")
-    implementation("org.jetbrains.exposed:exposed-json:$exposedVersion")
-    implementation("org.jetbrains.exposed:exposed-java-time:$exposedVersion")
-    implementation("com.zaxxer:HikariCP:$hikariVersion")
-    implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
+    implementation(libs.postgresql)
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.exposed.json)
+    implementation(libs.exposed.java.time)
+    implementation(libs.hikaricp)
+    implementation(libs.flyway.database.postgresql)
 
-    implementation("com.vladsch.flexmark:flexmark:$flexmarkVersion")
-    implementation("com.vladsch.flexmark:flexmark-ext-gfm-strikethrough:$flexmarkVersion")
-    implementation("com.vladsch.flexmark:flexmark-ext-gfm-tasklist:$flexmarkVersion")
-    implementation("com.vladsch.flexmark:flexmark-ext-tables:$flexmarkVersion")
-    implementation("com.vladsch.flexmark:flexmark-ext-autolink:$flexmarkVersion")
+    implementation(libs.flexmark)
+    implementation(libs.flexmark.ext.gfm.strikethrough)
+    implementation(libs.flexmark.ext.gfm.tasklist)
+    implementation(libs.flexmark.ext.tables)
+    implementation(libs.flexmark.ext.autolink)
 
-    implementation("at.favre.lib:bcrypt:$bcryptVersion")
-    implementation("dev.turingcomplete:kotlin-onetimepassword:$totpVersion")
-    implementation("com.nimbusds:oauth2-oidc-sdk:$nimbusOidcVersion")
+    implementation(libs.bcrypt)
+    implementation(libs.kotlin.onetimepassword)
+    implementation(libs.nimbus.oauth2.oidc.sdk)
 
-    implementation("ch.qos.logback:logback-classic:$logbackVersion")
-    implementation("com.voltstorage:konf-core:$konfVersion")
+    implementation(libs.logback.classic)
+    implementation(libs.konf.core)
 
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxCoroutinesTestVersion")
-    testImplementation("io.rest-assured:rest-assured:$restAssuredVersion")
-    testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.junit.jupiter:junit-jupiter-api:$junitVersion")
-    testImplementation("org.assertj:assertj-core:$assertjVersion")
-    testImplementation("io.mockk:mockk:$mockkVersion")
-    testImplementation("org.wiremock:wiremock:$wiremockVersion")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:$junitVersion")
-    testImplementation("org.junit.platform:junit-platform-launcher:$junitVersion")
-    testImplementation("org.testcontainers:postgresql:$testcontainersVersion")
-    testImplementation("org.testcontainers:junit-jupiter:$testcontainersVersion")
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.rest.assured)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.junit.jupiter.api)
+    testImplementation(libs.assertj.core)
+    testImplementation(libs.mockk)
+    testImplementation(libs.wiremock)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testImplementation(libs.junit.platform.launcher)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.testcontainers.junit.jupiter)
 }
