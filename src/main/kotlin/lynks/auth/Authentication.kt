@@ -19,7 +19,6 @@ fun Application.installAuth(
     rootPath: String
 ) {
     config.validate()
-    install(AppCors)
     install(CrossSiteGuard) {
         sessionCookies = cookies
         exemptPaths = APP_SIGN_IN_PATHS.map { rootPath + it }.toSet()
@@ -67,8 +66,7 @@ class CrossSiteGuardConfig {
 
 // SameSite=Lax treats every subdomain of the same domain as the same site, so a compromised
 // sibling app could otherwise send credentialed writes. Browsers always send Sec-Fetch-Site.
-// The app's WebView is always cross-site, but it sends a bearer token, which no other site holds, and never the
-// session cookie. A forged request carries the cookie, so a bearer header beside one is still checked: /login sets it.
+// The Android app sends a bearer token, which no other site holds, and never the session cookie. A forged request carries the cookie, so a bearer header beside one is still checked: /login sets it.
 val CrossSiteGuard = createApplicationPlugin("CrossSiteGuard", ::CrossSiteGuardConfig) {
     val cookies = pluginConfig.sessionCookies
     val exemptPaths = pluginConfig.exemptPaths

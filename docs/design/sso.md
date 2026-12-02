@@ -389,10 +389,10 @@ What lynks needs from the provider, which is all configuration on its side:
 
 ## 12. The Android app
 
-`lynks-ui` also ships as a Capacitor app. Its WebView runs on `https://localhost` and
-reaches whichever server the user enters, so it cannot hold the HttpOnly cookie:
-every request it makes is cross-site, and `SameSite=Lax` would keep the cookie off
-them anyway.
+`lynks-android` is a native app that reaches whichever server the user enters. It is
+not a browser, so it holds no HttpOnly cookie and sends no `Origin` or
+`Sec-Fetch-Site`. (It replaced a Capacitor WebView shell of `lynks-ui`, which these
+endpoints were first built for, and which was always cross-site.)
 
 - **Same sessions, held as a bearer token.** The app's sign in creates an ordinary
   `user_sessions` row and returns its token in the body. The app sends it as
@@ -406,10 +406,8 @@ them anyway.
   which read and set no cookie, so a cross-site caller can only sign in as whoever it
   proves to be. `POST /logout` with a token deletes that session and leaves any cookie
   alone.
-- **CORS.** `AppCors` answers for `https://localhost` and `capacitor://localhost`
-  only, allowing `Authorization` and `Content-Type` and never credentials. Any other
-  origin gets no CORS headers, not a 403: the browser UI sends an `Origin` on its own
-  same-origin writes.
+- **No CORS.** A native client isn't subject to it, so the API sends no CORS headers to
+  any origin.
 - **Password sign in.** `POST /auth/app/login` takes the same body as `/login` and
   answers `{ result, token }`, `token` set only on success. nginx rate-limits it with
   `/login`.
@@ -427,6 +425,5 @@ them anyway.
 - **Handoff codes** (`SsoHandoffs`) live in memory, keyed by their SHA-256, for two
   minutes. Any redeem attempt spends the code, so a wrong verifier cannot be retried.
   A restart loses them, which costs a retry.
-- **Resources.** Relative `/api/...` urls in images, video and iframes cannot carry
-  the token, so the app forwards the WebView's own GETs under `/api/` to the server
-  with it (`ApiProxy.java` in `lynks-ui`). Nothing on the server changes for that.
+- **Resources.** The app fetches images, media and files itself with the token
+  (`/api/...` paths resolved against its server). Nothing on the server changes for that.

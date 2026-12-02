@@ -92,12 +92,12 @@ Everything lives in `lynks.auth`; `docs/design/sso.md` is the design and its rea
   `same-origin`, because `SameSite` treats sibling subdomains as the same site.
 - The Android app holds the same kind of session as a bearer token. A request with an
   `Authorization: Bearer` header is authenticated by it alone and the cookie is ignored.
-  The app's WebView is always cross-site, so `CrossSiteGuard` passes a write with a
+  A cross-site caller may hold one, so `CrossSiteGuard` passes a write with a
   bearer token and no session cookie; one with both is still checked, because `/login`
   sets the cookie. It signs in through `POST /auth/app/login` and `POST /auth/oidc/exchange`, which set
   no cookie and so are exempt too (`APP_SIGN_IN_PATHS`).
-- `AppCors` allows only the Capacitor origins, and never credentials. Any other origin
-  gets no CORS headers rather than a 403, since same-origin writes carry an `Origin` too.
+- No CORS headers are sent to any origin: the native app is not a browser, and the web UI
+  is same-origin.
 - An app SSO login carries a PKCE `challenge`. Its state is prefixed `app-`, and the
   callback answers a failure to the app or the login page by the query `state`, not the
   cookie, which a login started elsewhere in the same browser may have replaced. Every app outcome is a page linking to

@@ -414,8 +414,6 @@ class AuthEndpointTest : ServerTest() {
     fun testAppPasswordLoginFailure() = lynks {
         val response = post("/api/auth/app/login", AuthRequest(defaultUser, "wrong-password")) { fromApp() }
         assertThat(response.status).isEqualTo(HttpStatusCode.Unauthorized)
-        // without it the WebView hides the status and the body, and a failure reads as a network error
-        assertThat(response.headers[HttpHeaders.AccessControlAllowOrigin]).isEqualTo("https://localhost")
         assertThat(json(response)["result"].textValue()).isEqualTo("invalid_credentials")
         assertThat(sessionCount()).isZero()
     }
@@ -431,11 +429,9 @@ class AuthEndpointTest : ServerTest() {
     fun testExpiredAppSessionIsVisibleToTheApp() = lynks {
         val expired = get("/api/user") { fromApp(); bearer("made-up") }
         assertThat(expired.status).isEqualTo(HttpStatusCode.Unauthorized)
-        assertThat(expired.headers[HttpHeaders.AccessControlAllowOrigin]).isEqualTo("https://localhost")
 
         val exchange = post("/api/auth/oidc/exchange", SsoExchangeRequest("unknown", "v".repeat(43))) { fromApp() }
         assertThat(exchange.status).isEqualTo(HttpStatusCode.Unauthorized)
-        assertThat(exchange.headers[HttpHeaders.AccessControlAllowOrigin]).isEqualTo("https://localhost")
     }
 
     @Test
@@ -457,27 +453,6 @@ class AuthEndpointTest : ServerTest() {
         assertThat(logout.status).isEqualTo(HttpStatusCode.OK)
         assertThat(logout.setCookie()).isEmpty()
         assertThat(get("/api/user").status).isEqualTo(HttpStatusCode.OK)
-    }
-
-    @Test
-    fun testCorsPreflightForTheApp() = lynks {
-        val preflight = client.options("/api/auth/app/login") {
-            header(HttpHeaders.Origin, "https://localhost")
-            header(HttpHeaders.AccessControlRequestMethod, "POST")
-            header(HttpHeaders.AccessControlRequestHeaders, "content-type")
-        }
-        assertThat(preflight.status).isEqualTo(HttpStatusCode.NoContent)
-        assertThat(preflight.headers[HttpHeaders.AccessControlAllowOrigin]).isEqualTo("https://localhost")
-        assertThat(preflight.headers[HttpHeaders.AccessControlAllowHeaders]).contains("Authorization")
-        assertThat(preflight.headers[HttpHeaders.AccessControlAllowCredentials]).isNull()
-
-        val other = client.options("/api/auth/app/login") {
-            header(HttpHeaders.Origin, "https://evil.example")
-            header(HttpHeaders.AccessControlRequestMethod, "POST")
-        }
-        assertThat(other.headers[HttpHeaders.AccessControlAllowOrigin]).isNull()
-        val config = get("/api/auth/config") { header(HttpHeaders.Origin, "https://localhost") }
-        assertThat(config.headers[HttpHeaders.AccessControlAllowOrigin]).isEqualTo("https://localhost")
     }
 
     @Test
@@ -553,8 +528,8 @@ class AuthEndpointTest : ServerTest() {
         assertThat(UserService(TwoFactorService()).linkSubjectByUsername(username, subject)).isNotNull()
     }
 
+    // The worst case for CrossSiteGuard: an app client sends no Sec-Fetch-Site, but a cross-site one must pass too.
     private fun HttpRequestBuilder.fromApp() {
-        header(HttpHeaders.Origin, "https://localhost")
         header("Sec-Fetch-Site", "cross-site")
     }
 
