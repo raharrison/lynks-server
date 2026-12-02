@@ -212,6 +212,28 @@ class EntryServiceTest: DatabaseTest() {
     }
 
     @Test
+    fun testSearchFiltersByTagsAndCollectionSubtrees() {
+        createDummyTag("t1", "tag1")
+        createDummyCollection("c1", "col1")
+        createDummyCollection("c2", "col2", "c1")
+        entryService.updateEntryGroups(TEST_USER, EntryId("id2"), listOf("t1"), emptyList())
+        entryService.updateEntryGroups(TEST_USER, EntryId("id3"), listOf("t1"), listOf("c2"))
+
+        val tagged = entryService.search(TEST_USER, "content", PageRequest(tags = listOf("t1"))).content
+        assertThat(tagged).extracting<EntryId> { it.id }.containsExactlyInAnyOrder(EntryId("id2"), EntryId("id3"))
+
+        val both = entryService.search(TEST_USER, "content", PageRequest(tags = listOf("t1"), collections = listOf("c1")))
+        assertThat(both.content).extracting<EntryId> { it.id }.containsExactly(EntryId("id3"))
+        assertThat(both.total).isEqualTo(1)
+    }
+
+    @Test
+    fun testSearchSourceMatchesAsTheListDoes() {
+        assertThat(entryService.search(TEST_USER, "content", PageRequest(source = "SRC")).total).isEqualTo(3)
+        assertThat(entryService.search(TEST_USER, "content", PageRequest(source = "other")).total).isEqualTo(0)
+    }
+
+    @Test
     fun testSearchNoResults() {
         val entries = entryService.search(TEST_USER, "nothing")
         assertThat(entries.content).isEmpty()

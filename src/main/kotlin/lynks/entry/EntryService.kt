@@ -6,6 +6,7 @@ import lynks.common.page.Page
 import lynks.common.page.PageRequest
 import lynks.common.page.SortDirection
 import lynks.db.EntryRepository
+import lynks.group.EntryGroups
 import lynks.group.GroupSet
 import lynks.group.GroupSetService
 import lynks.resource.ResourceManager
@@ -97,7 +98,21 @@ class EntryService(
     private fun runPostgresSearchQuery(conn: Connection, userId: UserId, term: String, page: PageRequest): Page<SlimEntry> {
         val columns = slimColumnSet + Entries.type
         val columnSelect = columns.joinToString(", ") { (it as Column<*>).name }
-        val andWhere = if (page.source != null) " AND ${Entries.src.name} LIKE ?" else ""
+        // the same filters as a list: a group takes in its subtree, and tags and collections each have to match
+        val filters = mutableListOf<String>()
+        val filterArgs = mutableListOf<String>()
+        if (page.source != null) {
+            filters += "${Entries.src.name} LIKE ?"
+            filterArgs += page.source.lowercase()
+        }
+        val subtrees = groupSetService.subtrees(userId, page.tags, page.collections)
+        for (groups in listOf(subtrees.tags, subtrees.collections)) {
+            if (groups.isEmpty()) continue
+            filters += "EXISTS (SELECT 1 FROM ${EntryGroups.tableName} WHERE ${EntryGroups.entryId.name} = " +
+                "${Entries.tableName}.${Entries.id.name} AND ${EntryGroups.groupId.name} IN (${groups.joinToString(", ") { "?" }}))"
+            filterArgs += groups.map { it.id }
+        }
+        val andWhere = filters.joinToString("") { " AND $it" }
         val baseSql = """
                     FROM ${Entries.tableName}, websearch_to_tsquery('english', ?) query_ts
                     WHERE ${Entries.userId.name} = ? AND TS_DOC @@ query_ts $andWhere
@@ -122,7 +137,7 @@ class EntryService(
         fun PreparedStatement.bindSearch() {
             setString(1, term)
             setString(2, userId.value)
-            if (page.source != null) setString(3, page.source)
+            filterArgs.forEachIndexed { i, arg -> setString(i + 3, arg) }
         }
 
         val entries = conn.prepareStatement(searchSql).use { prep ->

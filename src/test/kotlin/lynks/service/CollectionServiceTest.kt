@@ -275,6 +275,28 @@ class CollectionServiceTest : DatabaseTest() {
     }
 
     @Test
+    fun testDeleteUnderAMovedCollection() {
+        collectionService.update(TEST_USER, NewCollection("c3", "col3", "c1"))
+        assertThat(collectionService.delete(TEST_USER, "c8")).isTrue()
+
+        val c1 = collectionService.getAll(TEST_USER).single { it.id == "c1" }
+        val c5 = c1.children.single().children.single { it.id == "c5" }
+        assertThat(c5.children).isEmpty()
+        assertThat(collectionService.get(TEST_USER, "c5")?.children).isEmpty()
+    }
+
+    @Test
+    fun testRenameKeepsOneTreeAndRenamesThePathsBelow() {
+        collectionService.update(TEST_USER, NewCollection("c2", "renamed"))
+        assertThat(collectionService.get(TEST_USER, "c5")?.path).isEqualTo("renamed/col3/col5")
+        assertThat(collectionService.getFromPath(TEST_USER, "renamed/col4/col7")?.id).isEqualTo("c7")
+
+        assertThat(collectionService.delete(TEST_USER, "c7")).isTrue()
+        val c4 = collectionService.getAll(TEST_USER).single { it.id == "c2" }.children.single { it.id == "c4" }
+        assertThat(c4.children).isEmpty()
+    }
+
+    @Test
     fun testUpdateCollectionDoesntExist() {
         assertThat(collectionService.update(TEST_USER, NewCollection("invalid", "name"))).isNull()
     }

@@ -82,35 +82,26 @@ class GroupCollection<T: Grouping<T>> {
         return group
     }
 
+    // Changes the cached instance, never [group]: a second instance of one id splits the tree,
+    // so a later delete removes one copy while GET still walks the other.
     fun update(group: T, newParentId: String?): T {
-        val currentParentId = groupParents[group.id]?.id
-        if(currentParentId != newParentId) {
-            // had a parent before so remove from children
-            if(currentParentId != null) {
-                val currentParent = group(currentParentId)
-                    ?: throw IllegalStateException("Current parent $currentParentId not found")
-                currentParent.children.remove(group)
-            }
-
-            // add as child to new parent
-            if(newParentId != null) {
-                val newParent = group(newParentId)
-                    ?: throw IllegalStateException("New parent $newParentId not found")
-                newParent.children.add(group)
-            }
-
-            // recursive update of parents
-            build(all().toList())
-        }
         val current = group(group.id)
             ?: throw IllegalStateException("Group ${group.id} not found during update")
+        val currentParent = groupParents[group.id]
+        if (currentParent?.id != newParentId) {
+            currentParent?.children?.remove(current)
+            if (newParentId != null) {
+                val newParent = group(newParentId)
+                    ?: throw IllegalStateException("New parent $newParentId not found")
+                newParent.children.add(current)
+            }
+        }
         current.name = group.name
-        current.path = generatePath(current)
-        val childrenSnapshot = group.children.toSet()
-        current.children.clear()
-        current.children.addAll(childrenSnapshot)
         current.dateUpdated = group.dateUpdated
         current.dateCreated = group.dateCreated
+        // a rename or a move changes the path of everything below it too
+        val nested = all().flatMapTo(HashSet()) { parent -> parent.children.map { it.id } }
+        build(all().filter { it.id !in nested })
         return current
     }
 
